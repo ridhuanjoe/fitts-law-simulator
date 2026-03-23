@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Bassin Anticipation Timer Simulator</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel-2: #1f2937;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #a78bfa;
+      --good: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --amber: #f59e0b;
+      --line: rgba(148, 163, 184, 0.22);
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(180deg, #0b1120 0%, #111827 100%);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      min-height: 100%;
+    }
+    body { padding: 18px; }
+    .app {
+      width: min(1220px, 100%);
+      margin: 0 auto;
+      display: grid;
+      gap: 18px;
+    }
+    .hero, .panel {
+      background: rgba(17, 24, 39, 0.9);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+    }
+    .hero {
+      padding: 24px;
+      display: grid;
+      gap: 16px;
+    }
+    .panel {
+      padding: 18px;
+      display: grid;
+      gap: 18px;
+    }
+    .hero-top, .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .hero-grid, .experiment-shell, .summary-grid, .table-grid, .field-grid {
+      display: grid;
+      gap: 16px;
+    }
+    .hero-grid {
+      grid-template-columns: 1.15fr 0.85fr;
+      align-items: start;
+    }
+    .experiment-shell {
+      grid-template-columns: 1.1fr 0.9fr;
+      align-items: start;
+    }
+    .card {
+      background: rgba(31, 41, 55, 0.74);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 18px;
+      display: grid;
+      gap: 12px;
+    }
+    .badge-row, .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .badge {
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.9rem;
+      background: rgba(148, 163, 184, 0.08);
+    }
+    h1, h2, h3, h4 { margin: 0; line-height: 1.15; }
+    h1 { font-size: clamp(1.8rem, 2.9vw, 3rem); }
+    p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    ul, ol {
+      margin: 0;
+      padding-left: 1.2rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    li + li { margin-top: 0.35rem; }
+    .mini-list { padding-left: 1rem; }
+    button, .button-link {
+      appearance: none;
+      border: none;
+      border-radius: 14px;
+      padding: 12px 16px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: white;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      cursor: pointer;
+      transition: transform 120ms ease, opacity 120ms ease, box-shadow 120ms ease;
+      box-shadow: 0 10px 24px rgba(56, 189, 248, 0.18);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    button.secondary, .button-link.secondary {
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--text);
+      border: 1px solid var(--line);
+      box-shadow: none;
+    }
+    button.ghost {
+      background: transparent;
+      border: 1px dashed var(--line);
+      color: var(--muted);
+      box-shadow: none;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+    button:hover:not(:disabled), .button-link:hover { transform: translateY(-1px); }
+
+    .field-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    label {
+      display: grid;
+      gap: 8px;
+      font-weight: 700;
+      color: #fff;
+    }
+    input {
+      width: 100%;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text);
+      padding: 12px 14px;
+      font-size: 1rem;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .stat {
+      background: rgba(148, 163, 184, 0.08);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 12px;
+      display: grid;
+      gap: 6px;
+    }
+    .stat-label {
+      color: var(--muted);
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .stat-value {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: white;
+    }
+
+    .progress-wrap {
+      display: grid;
+      gap: 8px;
+    }
+    .progress-track {
+      height: 14px;
+      width: 100%;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.14);
+      border: 1px solid var(--line);
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 120ms linear;
+    }
+
+    .runway-board {
+      position: relative;
+      min-height: 290px;
+      border-radius: 24px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background:
+        radial-gradient(circle at 50% 50%, rgba(245, 158, 11, 0.10), transparent 40%),
+        linear-gradient(180deg, rgba(30, 41, 59, 0.98), rgba(15, 23, 42, 0.98));
+      padding: 28px 24px;
+      display: grid;
+      align-content: space-between;
+      gap: 18px;
+      touch-action: manipulation;
+    }
+    .runway-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      position: relative;
+      z-index: 4;
+    }
+    .runway-strip {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(21, minmax(0, 1fr));
+      gap: 10px;
+      align-items: center;
+      padding: 20px 4px 56px;
+      min-height: 120px;
+    }
+    .led {
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.14);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.42);
+      transition: transform 60ms linear, background 60ms linear, box-shadow 60ms linear, border-color 60ms linear;
+    }
+    .led.active {
+      background: rgba(245, 158, 11, 0.94);
+      border-color: rgba(255, 255, 255, 0.75);
+      box-shadow: 0 0 22px rgba(245, 158, 11, 0.7), 0 0 42px rgba(245, 158, 11, 0.4);
+      transform: scale(1.08);
+    }
+    .led.target {
+      background: rgba(239, 68, 68, 0.24);
+      border-color: rgba(239, 68, 68, 0.55);
+    }
+    .led.target.active {
+      background: rgba(239, 68, 68, 0.95);
+      box-shadow: 0 0 22px rgba(239, 68, 68, 0.75), 0 0 42px rgba(239, 68, 68, 0.42);
+    }
+    .lane-labels {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      padding: 0 6px;
+      color: var(--muted);
+      font-size: 0.82rem;
+      pointer-events: none;
+    }
+    .occlusion {
+      position: absolute;
+      top: 56px;
+      bottom: 44px;
+      background: linear-gradient(180deg, rgba(2, 6, 23, 0.92), rgba(2, 6, 23, 0.82));
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 18px;
+      display: none;
+      z-index: 3;
+      backdrop-filter: blur(2px);
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.55);
+    }
+    .occlusion.active { display: block; }
+    .occlusion.first {
+      left: 24px;
+      width: calc(33.333% - 24px);
+    }
+    .occlusion.last {
+      right: 24px;
+      width: calc(33.333% - 24px);
+    }
+    .response-pad {
+      width: 100%;
+      min-height: 88px;
+      border-radius: 18px;
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(167, 139, 250, 0.18));
+      color: white;
+      font-size: clamp(1rem, 2vw, 1.1rem);
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      touch-action: manipulation;
+    }
+    .response-pad.ready {
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.28), 0 0 0 10px rgba(56, 189, 248, 0.08);
+      animation: pulse 1100ms ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.01); }
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.12);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .status-pill.good { color: #dcfce7; border-color: rgba(34, 197, 94, 0.45); background: rgba(34, 197, 94, 0.14); }
+    .status-pill.bad { color: #fee2e2; border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.14); }
+    .status-pill.warn { color: #fef3c7; border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.14); }
+
+    .feedback-box {
+      min-height: 82px;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: rgba(15, 23, 42, 0.9);
+      padding: 16px;
+      display: grid;
+      gap: 8px;
+      align-content: center;
+    }
+    .feedback-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: white;
+    }
+
+    canvas {
+      width: 100%;
+      height: 280px;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: rgba(15, 23, 42, 0.94);
+    }
+
+    .table-shell {
+      overflow: auto;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: rgba(15, 23, 42, 0.82);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 760px;
+    }
+    th, td {
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      text-align: left;
+      font-size: 0.95rem;
+      vertical-align: top;
+    }
+    th {
+      color: #fff;
+      background: rgba(148, 163, 184, 0.08);
+      position: sticky;
+      top: 0;
+    }
+    .right { text-align: right; }
+    .muted { color: var(--muted); }
+    .hidden { display: none !important; }
+    .helper-note {
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: rgba(148, 163, 184, 0.08);
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    @media (max-width: 980px) {
+      .hero-grid,
+      .experiment-shell { grid-template-columns: 1fr; }
+      .stats-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 720px) {
+      body { padding: 12px; }
+      .hero, .panel { padding: 14px; }
+      .card { padding: 14px; }
+      .field-grid, .stats-row, .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .runway-board { min-height: 260px; padding: 22px 14px; }
+      .runway-strip { gap: 6px; padding-bottom: 48px; }
+      .occlusion.first { left: 14px; width: calc(33.333% - 14px); }
+      .occlusion.last { right: 14px; width: calc(33.333% - 14px); }
+      th, td { padding: 10px 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section class="hero">
+      <div class="hero-top">
+        <div>
+          <div class="badge-row">
+            <span class="badge">PSB SPS2516</span>
+            <span class="badge">Anticipation Timing</span>
+            <span class="badge">Bassin-style Simulator</span>
+          </div>
+          <h1>Bassin Anticipation Timer Simulator</h1>
+          <p>
+            A browser-based anticipation timing task built around your lab sequence: a 2-second warning,
+            runway speeds of 5 mph and 15 mph, two practice trials per speed, then 8 trials for each
+            vision condition at each speed, with early/late feedback, signed timing error, and CSV export.
+          </p>
+        </div>
+        <div class="button-row">
+          <a class="button-link secondary" href="index.html">Back to Fitts' Law</a>
+          <button id="startPracticeBtn">Start practice</button>
+          <button id="startExperimentBtn" class="secondary">Start official experiment</button>
+          <button id="fullscreenBtn" class="secondary">Fullscreen</button>
+        </div>
+      </div>
+
+      <div class="hero-grid">
+        <div class="card">
+          <h3>What students do</h3>
+          <ol class="mini-list">
+            <li>Watch the runway light move toward the final target.</li>
+            <li>Press the response button or the spacebar exactly when the light reaches the end.</li>
+            <li>Complete two practice trials at 5 mph and two at 15 mph.</li>
+            <li>Complete the full protocol: 8 trials each of full vision, first-segment covered, and last-segment covered at 5 mph, then repeat at 15 mph.</li>
+          </ol>
+        </div>
+
+        <div class="card">
+          <h3>Design notes</h3>
+          <p><strong>Timing logic</strong> uses <code>performance.now()</code> and signed error in milliseconds.</p>
+          <p><strong>Immediate trial feedback</strong> is shown as early / late / on-time, while full error values appear in the results tables.</p>
+          <p><strong>Best device</strong> is a desktop or laptop with keyboard, though touch response is supported.</p>
+          <p><strong>Success criterion</strong> includes a within-±100 ms count, matching the lab emphasis on accurate anticipation.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>Session setup</h2>
+          <p>Enter student details if you want them embedded in the results export. Leave blank if not needed.</p>
+        </div>
+        <div class="button-row">
+          <button id="runNextBtn" disabled>Run next trial</button>
+          <button id="resetBtn" class="ghost">Reset all data</button>
+        </div>
+      </div>
+
+      <div class="field-grid">
+        <label>
+          Student name
+          <input id="studentName" type="text" placeholder="Optional" />
+        </label>
+        <label>
+          Student ID / matric
+          <input id="studentId" type="text" placeholder="Optional" />
+        </label>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat"><div class="stat-label">Phase</div><div class="stat-value" id="phaseValue">Idle</div></div>
+        <div class="stat"><div class="stat-label">Trial</div><div class="stat-value" id="trialCounter">0 / 0</div></div>
+        <div class="stat"><div class="stat-label">Speed</div><div class="stat-value" id="speedValue">—</div></div>
+        <div class="stat"><div class="stat-label">Condition</div><div class="stat-value" id="conditionValue">—</div></div>
+        <div class="stat"><div class="stat-label">Countdown</div><div class="stat-value" id="countdownValue">Ready</div></div>
+        <div class="stat"><div class="stat-label">Within ±100 ms</div><div class="stat-value" id="withinValue">0</div></div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="muted" id="progressLabel">No trials loaded</div>
+        <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+      </div>
+
+      <div class="experiment-shell">
+        <div class="card">
+          <div class="runway-board">
+            <div class="runway-meta">
+              <span class="status-pill" id="modePill">Waiting to begin</span>
+              <span class="status-pill" id="conditionPill">Full vision</span>
+            </div>
+
+            <div class="runway-strip" id="runwayStrip" aria-label="Runway light strip"></div>
+            <div class="occlusion first" id="firstOcclusion"></div>
+            <div class="occlusion last" id="lastOcclusion"></div>
+
+            <div class="lane-labels">
+              <span>Runway start</span>
+              <span>Final position</span>
+            </div>
+          </div>
+
+          <button id="responsePad" class="response-pad" disabled>Press here at final arrival · or hit Spacebar</button>
+
+          <div class="helper-note">
+            Use the <strong>spacebar</strong> on desktop/laptop for the most consistent response timing. Touch input is supported for phones and tablets.
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Live feedback</h3>
+          <div class="feedback-box">
+            <div class="feedback-title" id="feedbackTitle">No feedback yet</div>
+            <p id="feedbackBody">Choose practice or the official experiment, then press <strong>Run next trial</strong>.</p>
+          </div>
+
+          <h3>Current protocol</h3>
+          <div class="helper-note" id="protocolNote">
+            Practice mode runs 4 trials in this order: 5 mph × 2, then 15 mph × 2. The official experiment runs 48 scored trials: full vision, first covered, and last covered at 5 mph, then the same three blocks at 15 mph.
+          </div>
+
+          <h3>Trial guidance</h3>
+          <ul class="mini-list">
+            <li>Each trial begins with a <strong>2-second warning period</strong>.</li>
+            <li>Press when the moving light reaches the <strong>final target</strong>.</li>
+            <li>Negative error means <strong>early</strong>. Positive error means <strong>late</strong>.</li>
+            <li>The summary screen reports constant error, absolute error, variable error, and within-±100 ms success counts.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel hidden" id="resultsPanel">
+      <div class="panel-header">
+        <div>
+          <h2>Results</h2>
+          <p>Review summary statistics, trial-by-trial outcomes, and export the data for marking or analysis.</p>
+        </div>
+        <div class="button-row">
+          <button id="downloadTrialsBtn" class="secondary">Download trial CSV</button>
+          <button id="downloadSummaryBtn" class="secondary">Download summary CSV</button>
+        </div>
+      </div>
+
+      <div class="summary-grid" id="summaryCards"></div>
+
+      <div class="card">
+        <h3>Mean absolute error by condition and speed</h3>
+        <canvas id="summaryChart" width="1000" height="320"></canvas>
+      </div>
+
+      <div class="table-grid">
+        <div class="card">
+          <h3>Condition summary</h3>
+          <div class="table-shell">
+            <table>
+              <thead>
+                <tr>
+                  <th>Speed</th>
+                  <th>Condition</th>
+                  <th class="right">Trials</th>
+                  <th class="right">CE (ms)</th>
+                  <th class="right">AE (ms)</th>
+                  <th class="right">VE (ms)</th>
+                  <th class="right">Within ±100 ms</th>
+                  <th class="right">Early</th>
+                  <th class="right">Late</th>
+                  <th class="right">No response</th>
+                </tr>
+              </thead>
+              <tbody id="summaryTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Trial log</h3>
+          <div class="table-shell">
+            <table>
+              <thead>
+                <tr>
+                  <th>Order</th>
+                  <th>Phase</th>
+                  <th>Speed</th>
+                  <th>Condition</th>
+                  <th class="right">Rep</th>
+                  <th class="right">Error (ms)</th>
+                  <th class="right">Absolute</th>
+                  <th>Label</th>
+                  <th class="right">Within ±100</th>
+                </tr>
+              </thead>
+              <tbody id="trialTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      const RUNWAY_METERS = 2.5;
+      const LED_COUNT = 21;
+      const WARNING_MS = 2000;
+      const RESPONSE_GRACE_MS = 1200;
+      const SPEEDS = [5, 15];
+      const CONDITIONS = [
+        { key: 'full', label: 'Full vision', occlusion: 'none' },
+        { key: 'first', label: 'First segment covered', occlusion: 'first' },
+        { key: 'last', label: 'Last segment covered', occlusion: 'last' },
+      ];
+
+      const elements = {
+        runwayStrip: document.getElementById('runwayStrip'),
+        firstOcclusion: document.getElementById('firstOcclusion'),
+        lastOcclusion: document.getElementById('lastOcclusion'),
+        startPracticeBtn: document.getElementById('startPracticeBtn'),
+        startExperimentBtn: document.getElementById('startExperimentBtn'),
+        runNextBtn: document.getElementById('runNextBtn'),
+        resetBtn: document.getElementById('resetBtn'),
+        fullscreenBtn: document.getElementById('fullscreenBtn'),
+        responsePad: document.getElementById('responsePad'),
+        studentName: document.getElementById('studentName'),
+        studentId: document.getElementById('studentId'),
+        phaseValue: document.getElementById('phaseValue'),
+        trialCounter: document.getElementById('trialCounter'),
+        speedValue: document.getElementById('speedValue'),
+        conditionValue: document.getElementById('conditionValue'),
+        countdownValue: document.getElementById('countdownValue'),
+        withinValue: document.getElementById('withinValue'),
+        progressLabel: document.getElementById('progressLabel'),
+        progressBar: document.getElementById('progressBar'),
+        modePill: document.getElementById('modePill'),
+        conditionPill: document.getElementById('conditionPill'),
+        feedbackTitle: document.getElementById('feedbackTitle'),
+        feedbackBody: document.getElementById('feedbackBody'),
+        protocolNote: document.getElementById('protocolNote'),
+        resultsPanel: document.getElementById('resultsPanel'),
+        summaryCards: document.getElementById('summaryCards'),
+        summaryTableBody: document.getElementById('summaryTableBody'),
+        trialTableBody: document.getElementById('trialTableBody'),
+        downloadTrialsBtn: document.getElementById('downloadTrialsBtn'),
+        downloadSummaryBtn: document.getElementById('downloadSummaryBtn'),
+        summaryChart: document.getElementById('summaryChart'),
+      };
+
+      const state = {
+        sessionType: 'idle',
+        queue: [],
+        queueIndex: 0,
+        records: [],
+        currentTrial: null,
+        acceptingResponse: false,
+        responded: false,
+        targetArrivalTs: null,
+        movementStartTs: null,
+        movementEndTs: null,
+        rafId: null,
+        timers: [],
+      };
+
+      const leds = [];
+
+      function mphToTravelMs(mph) {
+        const metersPerSecond = mph * 0.44704;
+        return (RUNWAY_METERS / metersPerSecond) * 1000;
+      }
+
+      function createRunway() {
+        elements.runwayStrip.innerHTML = '';
+        for (let i = 0; i < LED_COUNT; i++) {
+          const led = document.createElement('div');
+          led.className = 'led' + (i === LED_COUNT - 1 ? ' target' : '');
+          elements.runwayStrip.appendChild(led);
+          leds.push(led);
+        }
+      }
+
+      function setActiveLed(index) {
+        leds.forEach((led, i) => {
+          led.classList.toggle('active', i === index);
+        });
+      }
+
+      function clearRunway() {
+        leds.forEach(led => led.classList.remove('active'));
+      }
+
+      function buildPracticeQueue() {
+        return [
+          { phase: 'Practice', speed: 5, condition: CONDITIONS[0], rep: 1, practice: true },
+          { phase: 'Practice', speed: 5, condition: CONDITIONS[0], rep: 2, practice: true },
+          { phase: 'Practice', speed: 15, condition: CONDITIONS[0], rep: 1, practice: true },
+          { phase: 'Practice', speed: 15, condition: CONDITIONS[0], rep: 2, practice: true },
+        ].map(trial => ({ ...trial, travelMs: mphToTravelMs(trial.speed) }));
+      }
+
+      function buildExperimentQueue() {
+        const queue = [];
+        SPEEDS.forEach(speed => {
+          CONDITIONS.forEach(condition => {
+            for (let rep = 1; rep <= 8; rep += 1) {
+              queue.push({
+                phase: 'Experiment',
+                speed,
+                condition,
+                rep,
+                practice: false,
+                travelMs: mphToTravelMs(speed),
+              });
+            }
+          });
+        });
+        return queue;
+      }
+
+      function formatMs(value) {
+        if (value === null || Number.isNaN(value)) return '—';
+        const rounded = Math.round(value);
+        return `${rounded > 0 ? '+' : ''}${rounded} ms`;
+      }
+
+      function mean(values) {
+        if (!values.length) return null;
+        return values.reduce((sum, value) => sum + value, 0) / values.length;
+      }
+
+      function stdDev(values) {
+        if (values.length < 2) return 0;
+        const avg = mean(values);
+        const variance = values.reduce((sum, value) => sum + ((value - avg) ** 2), 0) / values.length;
+        return Math.sqrt(variance);
+      }
+
+      function clearTimers() {
+        state.timers.forEach(timerId => clearTimeout(timerId));
+        state.timers = [];
+      }
+
+      function cancelAnimation() {
+        if (state.rafId) {
+          cancelAnimationFrame(state.rafId);
+          state.rafId = null;
+        }
+      }
+
+      function resetTrialRuntime() {
+        clearTimers();
+        cancelAnimation();
+        state.currentTrial = null;
+        state.acceptingResponse = false;
+        state.responded = false;
+        state.targetArrivalTs = null;
+        state.movementStartTs = null;
+        state.movementEndTs = null;
+        clearRunway();
+        elements.responsePad.disabled = true;
+        elements.responsePad.classList.remove('ready');
+        setCountdown('Ready');
+      }
+
+      function updateOcclusion(conditionKey) {
+        elements.firstOcclusion.classList.toggle('active', conditionKey === 'first');
+        elements.lastOcclusion.classList.toggle('active', conditionKey === 'last');
+      }
+
+      function setCountdown(text) {
+        elements.countdownValue.textContent = text;
+      }
+
+      function withinCount() {
+        return state.records.filter(record => record.within100).length;
+      }
+
+      function updateProgress() {
+        const total = state.queue.length;
+        const completed = Math.min(state.queueIndex, total);
+        const percent = total ? (completed / total) * 100 : 0;
+        elements.progressBar.style.width = `${percent}%`;
+        elements.trialCounter.textContent = `${completed} / ${total}`;
+        elements.progressLabel.textContent = total
+          ? `${completed} of ${total} trials completed`
+          : 'No trials loaded';
+        elements.withinValue.textContent = String(withinCount());
+      }
+
+      function updateProtocolNote() {
+        if (state.sessionType === 'practice') {
+          elements.protocolNote.textContent = 'Practice mode is active: 2 trials at 5 mph followed by 2 trials at 15 mph, all in full vision.';
+        } else if (state.sessionType === 'experiment') {
+          elements.protocolNote.textContent = 'Official experiment is active: 8 full-vision trials, 8 first-covered trials, and 8 last-covered trials at 5 mph, then the same 24-trial sequence at 15 mph.';
+        } else {
+          elements.protocolNote.textContent = 'Choose practice or the official experiment, then press Run next trial. The official sequence presents all 5 mph trials before the 15 mph block.';
+        }
+      }
+
+      function setFeedback(title, body, tone = 'default') {
+        elements.feedbackTitle.textContent = title;
+        elements.feedbackBody.textContent = body;
+        elements.modePill.className = 'status-pill';
+        if (tone === 'good') elements.modePill.classList.add('good');
+        if (tone === 'bad') elements.modePill.classList.add('bad');
+        if (tone === 'warn') elements.modePill.classList.add('warn');
+      }
+
+      function loadQueue(type) {
+        resetTrialRuntime();
+        state.sessionType = type;
+        state.queue = type === 'practice' ? buildPracticeQueue() : buildExperimentQueue();
+        state.queueIndex = 0;
+        state.records = [];
+        elements.resultsPanel.classList.add('hidden');
+        elements.summaryCards.innerHTML = '';
+        elements.summaryTableBody.innerHTML = '';
+        elements.trialTableBody.innerHTML = '';
+        elements.phaseValue.textContent = type === 'practice' ? 'Practice' : 'Experiment';
+        elements.runNextBtn.disabled = false;
+        elements.speedValue.textContent = '—';
+        elements.conditionValue.textContent = '—';
+        elements.conditionPill.textContent = 'Ready';
+        elements.modePill.textContent = type === 'practice' ? 'Practice loaded' : 'Experiment loaded';
+        elements.startPracticeBtn.disabled = true;
+        elements.startExperimentBtn.disabled = true;
+        updateProgress();
+        updateProtocolNote();
+        setFeedback(
+          type === 'practice' ? 'Practice ready' : 'Official experiment ready',
+          'Press Run next trial to start the first warning period.',
+          'warn'
+        );
+      }
+
+      function beginPractice() {
+        loadQueue('practice');
+      }
+
+      function beginExperiment() {
+        loadQueue('experiment');
+      }
+
+      function prepareCurrentTrialUI(trial) {
+        elements.speedValue.textContent = `${trial.speed} mph`;
+        elements.conditionValue.textContent = trial.condition.label;
+        elements.conditionPill.textContent = trial.condition.label;
+        updateOcclusion(trial.condition.key);
+      }
+
+      function animateRunway(now) {
+        if (!state.currentTrial || state.movementStartTs === null) return;
+        const progress = Math.max(0, Math.min(1, (now - state.movementStartTs) / state.currentTrial.travelMs));
+        const ledIndex = Math.min(LED_COUNT - 1, Math.floor(progress * (LED_COUNT - 1)));
+        setActiveLed(ledIndex);
+
+        if (!state.responded && now >= state.movementEndTs + RESPONSE_GRACE_MS) {
+          finishTrial(null);
+          return;
+        }
+
+        if (!state.responded) {
+          state.rafId = requestAnimationFrame(animateRunway);
+        }
+      }
+
+      function launchMovement() {
+        if (!state.currentTrial) return;
+        state.acceptingResponse = true;
+        state.movementStartTs = performance.now();
+        state.movementEndTs = state.movementStartTs + state.currentTrial.travelMs;
+        state.targetArrivalTs = state.movementEndTs;
+        elements.responsePad.disabled = false;
+        elements.responsePad.classList.add('ready');
+        setCountdown(`${(state.currentTrial.travelMs / 1000).toFixed(2)}s runway`);
+        elements.modePill.textContent = 'Runway moving';
+        state.rafId = requestAnimationFrame(animateRunway);
+      }
+
+      function runNextTrial() {
+        if (state.queueIndex >= state.queue.length) {
+          finalizeSession();
+          return;
+        }
+
+        resetTrialRuntime();
+        const trial = state.queue[state.queueIndex];
+        state.currentTrial = trial;
+        prepareCurrentTrialUI(trial);
+        elements.runNextBtn.disabled = true;
+        elements.phaseValue.textContent = trial.phase;
+        elements.modePill.textContent = 'Warning period';
+        setFeedback(
+          `${trial.phase} trial ${state.queueIndex + 1}`,
+          `${trial.speed} mph · ${trial.condition.label}. Warning period: 2 seconds.`,
+          'warn'
+        );
+        setCountdown('2.0s warning');
+
+        const intervalIds = [];
+        let remainingTenths = 20;
+        const tick = () => {
+          remainingTenths -= 1;
+          if (remainingTenths >= 0) {
+            setCountdown(`${(remainingTenths / 10).toFixed(1)}s warning`);
+          }
+        };
+        intervalIds.push(setInterval(tick, 100));
+        state.timers.push(...intervalIds);
+
+        state.timers.push(setTimeout(() => {
+          intervalIds.forEach(id => clearInterval(id));
+          state.timers = state.timers.filter(id => !intervalIds.includes(id));
+          launchMovement();
+        }, WARNING_MS));
+      }
+
+      function labelForError(errorMs) {
+        if (errorMs === null) return 'No response';
+        if (Math.abs(errorMs) <= 20) return 'On time';
+        return errorMs < 0 ? 'Early' : 'Late';
+      }
+
+      function finishTrial(errorMs) {
+        if (!state.currentTrial) return;
+        cancelAnimation();
+        clearTimers();
+        state.acceptingResponse = false;
+        elements.responsePad.disabled = true;
+        elements.responsePad.classList.remove('ready');
+        setActiveLed(LED_COUNT - 1);
+
+        const label = labelForError(errorMs);
+        const absError = errorMs === null ? null : Math.abs(errorMs);
+        const within100 = absError !== null && absError <= 100;
+        const record = {
+          order: state.records.length + 1,
+          phase: state.currentTrial.phase,
+          speed: state.currentTrial.speed,
+          condition: state.currentTrial.condition.label,
+          rep: state.currentTrial.rep,
+          errorMs,
+          absError,
+          label,
+          within100,
+          travelMs: state.currentTrial.travelMs,
+          studentName: elements.studentName.value.trim(),
+          studentId: elements.studentId.value.trim(),
+        };
+        state.records.push(record);
+        state.queueIndex += 1;
+        updateProgress();
+
+        if (label === 'No response') {
+          setFeedback('No response recorded', 'That trial timed out. The result has been logged as no response.', 'bad');
+        } else if (within100) {
+          setFeedback(`${label} · within ±100 ms`, `Signed error logged as ${formatMs(errorMs)}.`, 'good');
+        } else if (label === 'On time') {
+          setFeedback('Excellent timing', `Signed error logged as ${formatMs(errorMs)}.`, 'good');
+        } else {
+          setFeedback(`${label} response`, `Signed error logged as ${formatMs(errorMs)}.`, label === 'Late' ? 'warn' : 'bad');
+        }
+
+        setCountdown('Ready');
+        elements.modePill.textContent = state.queueIndex >= state.queue.length ? 'Session complete' : 'Ready for next trial';
+        elements.runNextBtn.disabled = false;
+
+        if (state.queueIndex >= state.queue.length) {
+          elements.runNextBtn.textContent = 'Show results';
+        } else {
+          elements.runNextBtn.textContent = 'Run next trial';
+        }
+      }
+
+      function handleResponse(event) {
+        if (event) {
+          event.preventDefault();
+        }
+        if (!state.acceptingResponse || state.responded || !state.currentTrial) return;
+        state.responded = true;
+        const responseTs = performance.now();
+        const errorMs = responseTs - state.targetArrivalTs;
+        finishTrial(errorMs);
+      }
+
+      function groupSummary() {
+        const experimentOnly = state.records.filter(record => record.phase === 'Experiment');
+        const groups = [];
+        SPEEDS.forEach(speed => {
+          CONDITIONS.forEach(condition => {
+            const rows = experimentOnly.filter(record => record.speed === speed && record.condition === condition.label);
+            const validErrors = rows.filter(record => record.errorMs !== null).map(record => record.errorMs);
+            const absErrors = rows.filter(record => record.absError !== null).map(record => record.absError);
+            groups.push({
+              speed,
+              condition: condition.label,
+              trials: rows.length,
+              ce: mean(validErrors),
+              ae: mean(absErrors),
+              ve: stdDev(validErrors),
+              within100: rows.filter(record => record.within100).length,
+              early: rows.filter(record => record.label === 'Early').length,
+              late: rows.filter(record => record.label === 'Late').length,
+              noResponse: rows.filter(record => record.label === 'No response').length,
+            });
+          });
+        });
+        return groups;
+      }
+
+      function overallSummaryCards() {
+        const experimentOnly = state.records.filter(record => record.phase === 'Experiment');
+        const validErrors = experimentOnly.filter(record => record.errorMs !== null).map(record => record.errorMs);
+        const absErrors = experimentOnly.filter(record => record.absError !== null).map(record => record.absError);
+        const within100Total = experimentOnly.filter(record => record.within100).length;
+        const earlyCount = experimentOnly.filter(record => record.label === 'Early').length;
+        const lateCount = experimentOnly.filter(record => record.label === 'Late').length;
+        const noResponseCount = experimentOnly.filter(record => record.label === 'No response').length;
+
+        return [
+          { label: 'Scored trials', value: String(experimentOnly.length) },
+          { label: 'Constant error (CE)', value: validErrors.length ? `${Math.round(mean(validErrors))} ms` : '—' },
+          { label: 'Absolute error (AE)', value: absErrors.length ? `${Math.round(mean(absErrors))} ms` : '—' },
+          { label: 'Variable error (VE)', value: validErrors.length ? `${Math.round(stdDev(validErrors))} ms` : '—' },
+          { label: 'Within ±100 ms', value: String(within100Total) },
+          { label: 'Early / Late / No response', value: `${earlyCount} / ${lateCount} / ${noResponseCount}` },
+        ];
+      }
+
+      function renderSummaryCards() {
+        const cards = overallSummaryCards();
+        elements.summaryCards.innerHTML = cards.map(card => `
+          <div class="stat">
+            <div class="stat-label">${card.label}</div>
+            <div class="stat-value">${card.value}</div>
+          </div>
+        `).join('');
+      }
+
+      function renderSummaryTable() {
+        const rows = groupSummary();
+        elements.summaryTableBody.innerHTML = rows.map(row => `
+          <tr>
+            <td>${row.speed} mph</td>
+            <td>${row.condition}</td>
+            <td class="right">${row.trials}</td>
+            <td class="right">${row.ce === null ? '—' : Math.round(row.ce)}</td>
+            <td class="right">${row.ae === null ? '—' : Math.round(row.ae)}</td>
+            <td class="right">${row.ve === null ? '—' : Math.round(row.ve)}</td>
+            <td class="right">${row.within100}</td>
+            <td class="right">${row.early}</td>
+            <td class="right">${row.late}</td>
+            <td class="right">${row.noResponse}</td>
+          </tr>
+        `).join('');
+      }
+
+      function renderTrialTable() {
+        elements.trialTableBody.innerHTML = state.records.map(record => `
+          <tr>
+            <td>${record.order}</td>
+            <td>${record.phase}</td>
+            <td>${record.speed} mph</td>
+            <td>${record.condition}</td>
+            <td class="right">${record.rep}</td>
+            <td class="right">${record.errorMs === null ? '—' : Math.round(record.errorMs)}</td>
+            <td class="right">${record.absError === null ? '—' : Math.round(record.absError)}</td>
+            <td>${record.label}</td>
+            <td class="right">${record.within100 ? 'Yes' : 'No'}</td>
+          </tr>
+        `).join('');
+      }
+
+      function drawChart() {
+        const canvas = elements.summaryChart;
+        const ctx = canvas.getContext('2d');
+        const dpr = window.devicePixelRatio || 1;
+        const width = canvas.clientWidth || canvas.width;
+        const height = canvas.clientHeight || 320;
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, width, height);
+
+        const groups = groupSummary();
+        const values = groups.map(group => group.ae || 0);
+        const maxValue = Math.max(120, ...values) * 1.15;
+        const padding = { top: 28, right: 20, bottom: 72, left: 54 };
+        const chartWidth = width - padding.left - padding.right;
+        const chartHeight = height - padding.top - padding.bottom;
+
+        ctx.fillStyle = '#e5e7eb';
+        ctx.font = '700 14px Inter, sans-serif';
+        ctx.fillText('Mean absolute error (ms)', padding.left, 18);
+
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.20)';
+        ctx.lineWidth = 1;
+        ctx.font = '12px Inter, sans-serif';
+        ctx.fillStyle = '#94a3b8';
+        const ticks = 4;
+        for (let i = 0; i <= ticks; i += 1) {
+          const value = (maxValue / ticks) * i;
+          const y = padding.top + chartHeight - (value / maxValue) * chartHeight;
+          ctx.beginPath();
+          ctx.moveTo(padding.left, y);
+          ctx.lineTo(width - padding.right, y);
+          ctx.stroke();
+          ctx.fillText(String(Math.round(value)), 8, y + 4);
+        }
+
+        const groupWidth = chartWidth / groups.length;
+        const barWidth = Math.min(56, groupWidth * 0.52);
+        groups.forEach((group, index) => {
+          const value = group.ae || 0;
+          const barHeight = (value / maxValue) * chartHeight;
+          const x = padding.left + groupWidth * index + (groupWidth - barWidth) / 2;
+          const y = padding.top + chartHeight - barHeight;
+
+          const gradient = ctx.createLinearGradient(0, y, 0, y + barHeight);
+          gradient.addColorStop(0, index < 3 ? 'rgba(56, 189, 248, 0.95)' : 'rgba(167, 139, 250, 0.95)');
+          gradient.addColorStop(1, index < 3 ? 'rgba(56, 189, 248, 0.28)' : 'rgba(167, 139, 250, 0.28)');
+          ctx.fillStyle = gradient;
+          ctx.fillRect(x, y, barWidth, barHeight);
+
+          ctx.fillStyle = '#e5e7eb';
+          ctx.font = '700 12px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(String(Math.round(value)), x + barWidth / 2, y - 8);
+
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '12px Inter, sans-serif';
+          ctx.fillText(`${group.speed} mph`, x + barWidth / 2, height - 34);
+          ctx.fillText(group.condition.replace(' covered', ''), x + barWidth / 2, height - 18);
+        });
+        ctx.textAlign = 'start';
+      }
+
+      function csvEscape(value) {
+        const stringValue = value === null || value === undefined ? '' : String(value);
+        if (/[",\n]/.test(stringValue)) {
+          return `"${stringValue.replace(/"/g, '""')}"`;
+        }
+        return stringValue;
+      }
+
+      function downloadCsv(filename, rows) {
+        const content = rows.map(row => row.map(csvEscape).join(',')).join('\n');
+        const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+      }
+
+      function downloadTrialsCsv() {
+        const rows = [[
+          'student_name', 'student_id', 'order', 'phase', 'speed_mph', 'condition', 'rep',
+          'runway_time_ms', 'error_ms', 'absolute_error_ms', 'label', 'within_100ms'
+        ]];
+        state.records.forEach(record => {
+          rows.push([
+            record.studentName,
+            record.studentId,
+            record.order,
+            record.phase,
+            record.speed,
+            record.condition,
+            record.rep,
+            Math.round(record.travelMs),
+            record.errorMs === null ? '' : Math.round(record.errorMs),
+            record.absError === null ? '' : Math.round(record.absError),
+            record.label,
+            record.within100 ? 'Yes' : 'No',
+          ]);
+        });
+        downloadCsv('bassin_anticipation_trials.csv', rows);
+      }
+
+      function downloadSummaryCsv() {
+        const rows = [[
+          'speed_mph', 'condition', 'trials', 'constant_error_ms', 'absolute_error_ms',
+          'variable_error_ms', 'within_100ms', 'early', 'late', 'no_response'
+        ]];
+        groupSummary().forEach(row => {
+          rows.push([
+            row.speed,
+            row.condition,
+            row.trials,
+            row.ce === null ? '' : Math.round(row.ce),
+            row.ae === null ? '' : Math.round(row.ae),
+            row.ve === null ? '' : Math.round(row.ve),
+            row.within100,
+            row.early,
+            row.late,
+            row.noResponse,
+          ]);
+        });
+        downloadCsv('bassin_anticipation_summary.csv', rows);
+      }
+
+      function finalizeSession() {
+        resetTrialRuntime();
+        elements.phaseValue.textContent = state.sessionType === 'practice' ? 'Practice complete' : 'Experiment complete';
+        elements.runNextBtn.disabled = true;
+        elements.startPracticeBtn.disabled = false;
+        elements.startExperimentBtn.disabled = false;
+        elements.resultsPanel.classList.remove('hidden');
+        renderTrialTable();
+        renderSummaryCards();
+        renderSummaryTable();
+        drawChart();
+
+        if (state.sessionType === 'practice') {
+          setFeedback('Practice complete', 'Practice results are shown below. Start the official experiment when ready.', 'good');
+          elements.modePill.textContent = 'Practice complete';
+        } else {
+          setFeedback('Official experiment complete', 'The results table and CSV exports are ready below.', 'good');
+          elements.modePill.textContent = 'Experiment complete';
+        }
+      }
+
+      function resetAll() {
+        resetTrialRuntime();
+        state.sessionType = 'idle';
+        state.queue = [];
+        state.queueIndex = 0;
+        state.records = [];
+        elements.startPracticeBtn.disabled = false;
+        elements.startExperimentBtn.disabled = false;
+        elements.runNextBtn.disabled = true;
+        elements.runNextBtn.textContent = 'Run next trial';
+        elements.phaseValue.textContent = 'Idle';
+        elements.speedValue.textContent = '—';
+        elements.conditionValue.textContent = '—';
+        elements.modePill.textContent = 'Waiting to begin';
+        elements.modePill.className = 'status-pill';
+        elements.conditionPill.textContent = 'Full vision';
+        updateOcclusion('none');
+        updateProgress();
+        updateProtocolNote();
+        elements.resultsPanel.classList.add('hidden');
+        setFeedback('No feedback yet', 'Choose practice or the official experiment, then press Run next trial.', 'default');
+      }
+
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.();
+        } else {
+          document.exitFullscreen?.();
+        }
+      }
+
+      elements.startPracticeBtn.addEventListener('click', beginPractice);
+      elements.startExperimentBtn.addEventListener('click', beginExperiment);
+      elements.runNextBtn.addEventListener('click', () => {
+        if (state.queueIndex >= state.queue.length && state.queue.length) {
+          finalizeSession();
+        } else {
+          runNextTrial();
+        }
+      });
+      elements.resetBtn.addEventListener('click', resetAll);
+      elements.fullscreenBtn.addEventListener('click', toggleFullscreen);
+      elements.responsePad.addEventListener('pointerdown', handleResponse);
+      document.addEventListener('keydown', (event) => {
+        if (event.code === 'Space') {
+          handleResponse(event);
+        }
+      });
+      elements.downloadTrialsBtn.addEventListener('click', downloadTrialsCsv);
+      elements.downloadSummaryBtn.addEventListener('click', downloadSummaryCsv);
+      window.addEventListener('resize', () => {
+        if (!elements.resultsPanel.classList.contains('hidden')) {
+          drawChart();
+        }
+      });
+
+      createRunway();
+      resetAll();
+    })();
+  </script>
+</body>
+</html>
